@@ -56,6 +56,14 @@ export const LocationModeEditor = ({
       ariaLabel: selectors.components.Transforms.SpatialOperations.location.lookup.option,
       description: t('geo.location-more-editor.mode-options.description-lookup', 'Specify Gazetteer and lookup field'),
     },
+    {
+      value: FrameGeometrySourceMode.GeoJSON,
+      label: t('geo.location-more-editor.mode-options.label-geojson', 'GeoJSON'),
+      description: t(
+        'geo.location-more-editor.mode-options.description-geojson',
+        'Specify a field containing GeoJSON geometry'
+      ),
+    },
   ];
 
   useEffect(() => {
