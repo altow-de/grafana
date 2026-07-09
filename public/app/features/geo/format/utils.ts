@@ -124,7 +124,7 @@ export function createLineBetween(
   };
 }
 
-const hiddenTooltipField: FieldConfig = Object.freeze({
+export const hiddenTooltipField: FieldConfig = Object.freeze({
   custom: {
     hideFrom: { tooltip: true },
   },
