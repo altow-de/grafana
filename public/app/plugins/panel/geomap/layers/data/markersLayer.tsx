@@ -212,7 +212,9 @@ export const markersLayer: MapLayerRegistryItem<MarkersConfig> = {
             }
 
             // Set style to be used by VectorLayer (text only)
-            if (hasText) {
+            // Point geometry only: polyStyle already renders its own text label for
+            // lines/polygons, and overriding here would clobber the fill+stroke style.
+            if (hasText && !isVectorGeometry) {
               const textStyle = textMarker(values);
               feature.setStyle(textStyle);
             }
