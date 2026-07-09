@@ -37,6 +37,7 @@ describe('style utils', () => {
       {
         "base": {
           "color": "#37872D",
+          "lineColor": undefined,
           "lineWidth": 1,
           "opacity": 0.4,
           "rotation": 0,

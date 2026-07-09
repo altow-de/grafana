@@ -44,6 +44,9 @@ export async function getStyleConfigState(cfg?: StyleConfig): Promise<StyleConfi
       color: config.theme2.visualization.getColorByName(cfg.color?.fixed ?? defaultStyleConfig.color.fixed),
       opacity: cfg.opacity ?? defaultStyleConfig.opacity,
       lineWidth: cfg.lineWidth ?? 1,
+      lineColor: cfg.lineColor?.fixed
+        ? config.theme2.visualization.getColorByName(cfg.lineColor.fixed)
+        : undefined,
       size: cfg.size?.fixed ?? defaultStyleConfig.size.fixed,
       rotation: cfg.rotation?.fixed ?? defaultStyleConfig.rotation.fixed, // add ability follow path later
       symbolAlign: cfg.symbolAlign ?? defaultStyleConfig.symbolAlign,

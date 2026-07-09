@@ -25,6 +25,8 @@ export interface StyleConfig {
 
   // For non-points
   lineWidth?: number;
+  // Stroke color for lines/polygons; falls back to `color` (the fill) when unset
+  lineColor?: ColorDimensionConfig;
 
   // Used for points and dynamic text
   size?: ScaleDimensionConfig;
@@ -117,6 +119,7 @@ export interface StyleConfigValues {
   color: string;
   opacity?: number;
   lineWidth?: number;
+  lineColor?: string;
   size?: number;
   symbol?: string; // the point symbol
   symbolAlign?: SymbolAlign;

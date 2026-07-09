@@ -1,4 +1,4 @@
-import { Fill, Stroke } from 'ol/style';
+import { Fill, Stroke, Style } from 'ol/style';
 
 import { getPublicOrAbsoluteUrl } from 'app/features/dimensions/resource';
 
@@ -15,6 +15,7 @@ import {
   getFillColor,
   getStrokeStyle,
   getMarkerAsPath,
+  polyStyle,
 } from './markers';
 import { defaultStyleConfig } from './types';
 
@@ -178,5 +179,22 @@ describe('getMarkerAsPath', () => {
     expect(known).toMatch(/\.svg$/);
 
     expect(getMarkerAsPath('not-a-marker-shape')).toBeUndefined();
+  });
+});
+
+describe('polyStyle', () => {
+  it('uses lineColor for the stroke and color for the fill', () => {
+    const style = polyStyle({ color: '#ff0000', lineColor: '#0000ff', opacity: 1, lineWidth: 2 }) as Style;
+
+    expect(style.getStroke()!.getColor()).toBe('#0000ff');
+    expect(style.getStroke()!.getWidth()).toBe(2);
+    expect(style.getFill()!.getColor()).toBe('#ff0000');
+  });
+
+  it('falls back to color for the stroke when lineColor is not set', () => {
+    const style = polyStyle({ color: '#ff0000', opacity: 1 }) as Style;
+
+    expect(style.getStroke()!.getColor()).toBe('#ff0000');
+    expect(style.getFill()!.getColor()).toBe('#ff0000');
   });
 });
