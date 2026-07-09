@@ -77,6 +77,14 @@ export const StyleEditor = (props: Props) => {
     onChange({ ...value, opacity: opacityValue });
   };
 
+  const onLineColorChange = (lineColorValue: ColorDimensionConfig | undefined) => {
+    onChange({ ...value, lineColor: lineColorValue });
+  };
+
+  const onLineWidthChange = (lineWidth: number | undefined) => {
+    onChange({ ...value, lineWidth });
+  };
+
   const onRotationChange = (rotationValue: ScalarDimensionConfig | undefined) => {
     onChange({ ...value, rotation: rotationValue });
   };
@@ -326,6 +334,30 @@ export const StyleEditor = (props: Props) => {
                 min: 0,
                 max: 1,
                 step: 0.1,
+              },
+            } as FieldConfigPropertyItem
+          }
+        />
+      </Field>
+      <Field label={t('geomap.style-editor.label-stroke-color', 'Stroke color')}>
+        <ColorDimensionEditor
+          value={value?.lineColor ?? value?.color ?? defaultStyleConfig.color}
+          context={context}
+          onChange={onLineColorChange}
+          item={{} as StandardEditorsRegistryItem}
+        />
+      </Field>
+      <Field label={t('geomap.style-editor.label-stroke-width', 'Stroke width')}>
+        <SliderValueEditor
+          value={value?.lineWidth ?? 1}
+          context={context}
+          onChange={onLineWidthChange}
+          item={
+            {
+              settings: {
+                min: 0,
+                max: 20,
+                step: 0.5,
               },
             } as FieldConfigPropertyItem
           }
