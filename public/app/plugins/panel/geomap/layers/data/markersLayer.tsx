@@ -1,3 +1,4 @@
+import { type FeatureLike } from 'ol/Feature';
 import type OpenLayersMap from 'ol/Map';
 import { type Point } from 'ol/geom';
 import { VectorImage } from 'ol/layer';
@@ -23,7 +24,7 @@ import { getLocationMatchers } from 'app/features/geo/utils/location';
 import { MarkersLegend, type MarkersLegendProps } from '../../components/MarkersLegend';
 import { ObservablePropsWrapper } from '../../components/ObservablePropsWrapper';
 import { StyleEditor } from '../../editor/StyleEditor';
-import { getWebGLStyle, textMarker } from '../../style/markers';
+import { getWebGLStyle, polyStyle, textMarker } from '../../style/markers';
 import { DEFAULT_SIZE, defaultStyleConfig, type StyleConfig, type StyleConfigValues } from '../../style/types';
 import { getDisplacement, getRGBValues, getStyleConfigState, styleUsesText } from '../../style/utils';
 import { getStyleDimension } from '../../utils/utils';
@@ -87,6 +88,14 @@ export const markersLayer: MapLayerRegistryItem<MarkersConfig> = {
     // Initialize hasVector with just text check, will be updated when features are available
     let hasVector = hasText;
 
+    // Point geometry uses the marker/symbol maker; lines and polygons use polyStyle
+    // (fill + stroke) so that geometry-from-field layers render filled shapes.
+    const makeFeatureStyle = (feature: FeatureLike, values: StyleConfigValues) => {
+      const geometryType = feature.getGeometry()?.getType();
+      const isPoint = geometryType === 'Point' || geometryType === 'MultiPoint';
+      return isPoint ? style.maker(values) : polyStyle(values);
+    };
+
     const layers = new LayerGroup({
       layers: hasVector ? (symbol ? [symbolLayer, vectorLayer] : [vectorLayer]) : [symbolLayer],
     });
@@ -121,8 +130,8 @@ export const markersLayer: MapLayerRegistryItem<MarkersConfig> = {
 
           source.update(frame);
 
-          // Track if we find any line strings during feature processing
-          let hasLineString = false;
+          // Track if we find any non-point geometry (lines/polygons) during feature processing
+          let hasVectorGeometry = false;
           // Track coordinates to avoid rendering duplicate markers at the same location
           const processedMarkers = new Set<string>();
 
@@ -135,10 +144,14 @@ export const markersLayer: MapLayerRegistryItem<MarkersConfig> = {
 
           source.forEachFeature((feature) => {
             const geometry = feature.getGeometry();
-            const isLineString = geometry?.getType() === 'LineString';
+            const geometryType = geometry?.getType();
+            const isPoint = geometryType === 'Point' || geometryType === 'MultiPoint';
+            // Lines and polygons are rendered on the vector layer (fill + stroke);
+            // only point geometry is handed to the WebGL points layer.
+            const isVectorGeometry = geometry != null && !isPoint;
 
-            if (isLineString) {
-              hasLineString = true;
+            if (isVectorGeometry) {
+              hasVectorGeometry = true;
             }
 
             const idx: number = feature.get('rowIndex');
@@ -176,10 +189,10 @@ export const markersLayer: MapLayerRegistryItem<MarkersConfig> = {
               processedMarkers.add(markerKey);
             }
 
-            // Set style to be used by LineString
-            if (isLineString) {
-              const lineStringStyle = style.maker(values);
-              feature.setStyle(lineStringStyle);
+            // Non-point geometry (lines/polygons) is styled on the vector layer with a
+            // geometry-aware style; point geometry falls through to the WebGL points layer.
+            if (isVectorGeometry) {
+              feature.setStyle(makeFeatureStyle(feature, values));
             } else {
               const colorString = tinycolor(theme.visualization.getColorByName(values.color)).toString();
               const colorValues = getRGBValues(colorString);
@@ -206,7 +219,7 @@ export const markersLayer: MapLayerRegistryItem<MarkersConfig> = {
           });
 
           // Update hasVector state after processing all features
-          hasVector = hasText || hasLineString;
+          hasVector = hasText || hasVectorGeometry;
 
           // Update layer visibility based on current hasVector state
           const layersArray = layers.getLayers();
