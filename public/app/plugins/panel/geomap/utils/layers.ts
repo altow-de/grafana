@@ -179,12 +179,19 @@ export async function initLayer(
 export function registerLayerState(layer: BaseLayer, state: MapLayerState): void {
   layerStateMap.set(layer, state);
   if (layer instanceof LayerGroup) {
-    layer
-      .getLayers()
-      .getArray()
-      .forEach((child: BaseLayer) => {
-        layerStateMap.set(child, state);
-      });
+    const collection = layer.getLayers();
+    collection.getArray().forEach((child: BaseLayer) => {
+      layerStateMap.set(child, state);
+    });
+    // The markers layer swaps its vector (line/polygon) child into the group only
+    // AFTER data arrives (see markersLayer's update()), which runs after this
+    // function. Register children added later too, so geojson geometry-source
+    // polygons resolve to the group's state at hover time — otherwise
+    // forEachFeatureAtPixel finds the feature but getMapLayerState returns
+    // undefined and no tooltip opens.
+    collection.on('add', (e: { element: BaseLayer }) => {
+      layerStateMap.set(e.element, state);
+    });
   }
 }
 

@@ -144,4 +144,20 @@ describe('registerLayerState', () => {
     expect(getMapLayerState(vectorChild)).toBe(state);
     expect(getMapLayerState(otherChild)).toBe(state);
   });
+
+  it('registers children added to the group AFTER registration', () => {
+    // The markers layer adds its vector (polygon) child to the group only once
+    // data arrives, which happens after registerLayerState runs. That later child
+    // must still resolve to the group's state, or hover hit-testing finds the
+    // polygon but getMapLayerState returns undefined and no tooltip opens.
+    const group = new LayerGroup({ layers: [] });
+    const state = { options: { tooltip: true } } as unknown as MapLayerState;
+
+    registerLayerState(group, state);
+
+    const lateChild = new VectorImage({ source: new VectorSource() });
+    group.getLayers().push(lateChild);
+
+    expect(getMapLayerState(lateChild)).toBe(state);
+  });
 });
