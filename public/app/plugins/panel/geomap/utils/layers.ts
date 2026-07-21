@@ -2,7 +2,6 @@ import { type FeatureLike } from 'ol/Feature';
 import type OpenLayersMap from 'ol/Map';
 import type BaseLayer from 'ol/layer/Base';
 import LayerGroup from 'ol/layer/Group';
-import WebGLPointsLayer from 'ol/layer/WebGLPoints';
 import { Subject } from 'rxjs';
 
 import { getFrameMatchers, type MapLayerHandler, type MapLayerOptions, type PanelData, textUtil } from '@grafana/data';
@@ -159,23 +158,34 @@ export async function initLayer(
   };
 
   panel.byName.set(UID, state);
-  layerStateMap.set(state.layer, state);
-
-  // Pass state into WebGLPointsLayers contained in a LayerGroup
-  if (layer instanceof LayerGroup) {
-    layer
-      .getLayers()
-      .getArray()
-      .forEach((layer: BaseLayer) => {
-        if (layer instanceof WebGLPointsLayer) {
-          layerStateMap.set(layer, state);
-        }
-      });
-  }
+  registerLayerState(state.layer, state);
 
   applyLayerFilter(handler, options, panel.props.data);
 
   return state;
+}
+
+/**
+ * Register a layer's hover/tooltip state in the lookup used by getMapLayerState.
+ *
+ * For a LayerGroup, the state is also registered for its child layers. Hover
+ * hit-testing (forEachFeatureAtPixel) hands the tooltip code the INNER layer of
+ * the group, so every child a group can render features on must resolve to the
+ * group's state — otherwise the tooltip's layer list stays empty and no tooltip
+ * opens. The markers layer renders points on a WebGLPointsLayer and lines/
+ * polygons (e.g. the geojson geometry-source mode) on a VectorImage layer, so
+ * ALL children must be registered, not only the WebGLPointsLayer.
+ */
+export function registerLayerState(layer: BaseLayer, state: MapLayerState): void {
+  layerStateMap.set(layer, state);
+  if (layer instanceof LayerGroup) {
+    layer
+      .getLayers()
+      .getArray()
+      .forEach((child: BaseLayer) => {
+        layerStateMap.set(child, state);
+      });
+  }
 }
 
 export const getMapLayerState = (l: BaseLayer | undefined): MapLayerState | undefined => {

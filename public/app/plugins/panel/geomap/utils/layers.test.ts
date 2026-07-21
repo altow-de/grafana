@@ -1,7 +1,10 @@
 jest.mock('ol-mapbox-style', () => ({}));
 jest.mock('geotiff', () => ({}));
 
+import { VectorImage } from 'ol/layer';
 import type BaseLayer from 'ol/layer/Base';
+import LayerGroup from 'ol/layer/Group';
+import VectorSource from 'ol/source/Vector';
 
 import {
   type DataFrame,
@@ -14,7 +17,9 @@ import {
   type TimeRange,
 } from '@grafana/data';
 
-import { applyLayerFilter } from './layers';
+import { type MapLayerState } from '../types';
+
+import { applyLayerFilter, getMapLayerState, registerLayerState } from './layers';
 
 describe('applyLayerFilter', () => {
   const createDataFrame = (refId: string): DataFrame => ({
@@ -119,5 +124,24 @@ describe('applyLayerFilter', () => {
     applyLayerFilter(handler, options, panelData);
 
     expect(update).toHaveBeenCalledWith(panelData);
+  });
+});
+
+describe('registerLayerState', () => {
+  it('registers state for a LayerGroup and ALL of its children, including vector layers', () => {
+    // The markers layer renders lines/polygons (e.g. geojson geometry-source mode)
+    // on a VectorImage layer inside its group. Hover hit-testing resolves state via
+    // the inner layer, so the vector child must map to the group's state — otherwise
+    // the tooltip never opens for polygons.
+    const vectorChild = new VectorImage({ source: new VectorSource() });
+    const otherChild = new VectorImage({ source: new VectorSource() });
+    const group = new LayerGroup({ layers: [vectorChild, otherChild] });
+    const state = { options: { tooltip: true } } as unknown as MapLayerState;
+
+    registerLayerState(group, state);
+
+    expect(getMapLayerState(group)).toBe(state);
+    expect(getMapLayerState(vectorChild)).toBe(state);
+    expect(getMapLayerState(otherChild)).toBe(state);
   });
 });
